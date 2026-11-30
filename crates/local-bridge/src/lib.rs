@@ -19,3 +19,5 @@ pub mod task_center;
 pub mod web_v2;
 pub mod workbuddy;
 pub mod workbuddy_web;
+
+pub mod reviewed_text;
