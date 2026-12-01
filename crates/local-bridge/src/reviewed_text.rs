@@ -1,6 +1,6 @@
 //! A native caller can review one text request before handing it to an adapter.
 //! Legacy Agent inventory is not evidence of a wire-level request hook.
-use crate::{agent_health::Workspace, workbuddy_web::node_path};
+use crate::agent_health::Workspace;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -26,16 +26,29 @@ pub struct PreparedText {
     sdk: PathBuf,
 }
 
-fn pi_sdk() -> Option<(PathBuf, String)> {
+fn executable_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<_> = std::env::var_os("PATH")
         .map(|v| std::env::split_paths(&v).collect())
         .unwrap_or_default();
-    #[cfg(target_os = "macos")]
-    dirs.extend([
-        PathBuf::from("/opt/homebrew/bin"),
-        PathBuf::from("/usr/local/bin"),
-    ]);
-    for dir in dirs {
+    if cfg!(target_os = "macos") {
+        dirs.extend([
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/usr/local/bin"),
+        ]);
+    }
+    dirs
+}
+
+fn reviewed_node_path() -> Option<PathBuf> {
+    let name = if cfg!(windows) { "node.exe" } else { "node" };
+    executable_dirs()
+        .into_iter()
+        .filter_map(|dir| dir.join(name).canonicalize().ok())
+        .find(|path| path.is_file())
+}
+
+fn pi_sdk() -> Option<(PathBuf, String)> {
+    for dir in executable_dirs() {
         let Ok(exe) = dir.join("pi").canonicalize() else {
             continue;
         };
@@ -70,7 +83,7 @@ fn pi_sdk() -> Option<(PathBuf, String)> {
 }
 
 pub fn has_reviewed_pi_transport() -> bool {
-    pi_sdk().is_some()
+    pi_sdk().is_some() && reviewed_node_path().is_some()
 }
 
 pub fn prepare(agent: &str, port: u16, model: &str, prompt: &str) -> Result<PreparedText> {
@@ -117,7 +130,7 @@ impl PreparedText {
             &worker,
             include_bytes!("../../../scripts/reviewed-text/pi.mjs"),
         )?;
-        let node = node_path()?;
+        let node = reviewed_node_path().context("Node executable unavailable")?;
         let mut cmd = Command::new(node);
         cmd.arg(&worker)
             .arg(&self.sdk)
