@@ -29,5 +29,7 @@ jobs:
         run: node --test clients/web-v2/client.test.mjs
       - name: WorkBuddy message stream regression
         run: node --test scripts/workbuddy-web-v2/message-stream.test.mjs scripts/workbuddy-web-v2/model-options.test.mjs
+      - name: Reviewed Pi text transport contract
+        run: node --test scripts/reviewed-text/pi.test.mjs
       - name: Build
         run: cargo build --workspace --locked
