@@ -8,7 +8,7 @@ description = "Optional local-only desktop manager for Local Bridge"
 
 # Deliberately independent: normal Bridge CLI/Native/MCP build stays Tauri-free.
 [workspace]
-resolver = "2"
+resolver = "3"
 
 [dependencies]
 local-bridge = { path = "../local-bridge" }
